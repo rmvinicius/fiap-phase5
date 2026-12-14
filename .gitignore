@@ -1,0 +1,8 @@
+# Terraform
+#############
+
+# .terraform directory - stores downloaded providers and modules
+terraform/.terraform/
+terraform/.terraform*
+
+# ms
