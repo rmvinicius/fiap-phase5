@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"fmt"
@@ -10,10 +11,10 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/aws/aws-sdk-go/aws"
-	"github.com/aws/aws-sdk-go/aws/session"
-	"github.com/aws/aws-sdk-go/service/sqs"
-	_ "github.com/jackc/pgx/v4/stdlib"
+	"github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/config"
+	"github.com/aws/aws-sdk-go-v2/service/sqs"
+	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/joho/godotenv"
 )
 
@@ -28,7 +29,7 @@ type Donation struct {
 
 type App struct {
 	DB          *sql.DB
-	SqsSvc      *sqs.SQS
+	SqsSvc      *sqs.Client
 	SqsQueueURL string
 }
 
@@ -40,40 +41,96 @@ func main() {
 		port = "8082"
 	}
 
+	// Usado pelo HEALTHCHECK do Docker: a imagem distroless não tem curl.
+	if len(os.Args) > 1 && os.Args[1] == "healthcheck" {
+		if n, err := strconv.Atoi(port); err != nil || n < 1 || n > 65535 {
+			log.Fatalf("PORT inválida: %q", port)
+		}
+		if err := probe("http://127.0.0.1:" + port + "/health"); err != nil {
+			log.Fatalf("healthcheck falhou: %v", err)
+		}
+		return
+	}
+
 	dbURL := os.Getenv("DATABASE_URL")
 	if dbURL == "" {
 		log.Fatal("DATABASE_URL é obrigatória")
 	}
 
 	db, err := sql.Open("pgx", dbURL)
-	if err != nil || db.Ping() != nil {
+	if err != nil {
+		log.Fatalf("Erro ao configurar o banco de dados: %v", err)
+	}
+	if err := db.Ping(); err != nil {
 		log.Fatalf("Erro ao conectar ao banco de dados: %v", err)
 	}
 	log.Println("Conectado ao PostgreSQL (donation-service).")
 
-	var sqsSvc *sqs.SQS
+	var sqsSvc *sqs.Client
 	queueURL := os.Getenv("AWS_SQS_URL")
 	region := os.Getenv("AWS_REGION")
 	if queueURL != "" && region != "" {
-		sess, _ := session.NewSession(&aws.Config{Region: aws.String(region)})
-		sqsSvc = sqs.New(sess)
+		cfg, err := config.LoadDefaultConfig(context.Background(), config.WithRegion(region))
+		if err != nil {
+			log.Fatalf("Erro ao carregar a configuração da AWS: %v", err)
+		}
+		sqsSvc = sqs.NewFromConfig(cfg)
 		log.Println("Integração com AWS SQS ativada.")
 	}
 
 	app := &App{DB: db, SqsSvc: sqsSvc, SqsQueueURL: queueURL}
 
-	mux := http.NewServeMux()
-	mux.HandleFunc("/health", app.HealthHandler)
-	mux.HandleFunc("/donations", app.DonationHandler)
+	server := &http.Server{
+		Addr:              ":" + port,
+		Handler:           app.routes(),
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       10 * time.Second,
+		WriteTimeout:      15 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
 
 	log.Printf("donation-service rodando na porta %s", port)
-	log.Fatal(http.ListenAndServe(":"+port, mux))
+	log.Fatal(server.ListenAndServe())
+}
+
+// probe faz uma requisição GET e retorna erro se o status não for 200.
+func probe(url string) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil) // #nosec G704 -- URL fixa em 127.0.0.1, porta validada
+	if err != nil {
+		return err
+	}
+	resp, err := http.DefaultClient.Do(req) // #nosec G704 -- URL fixa em 127.0.0.1, porta validada
+	if err != nil {
+		return err
+	}
+	defer func() { _ = resp.Body.Close() }()
+
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("status inesperado: %d", resp.StatusCode)
+	}
+	return nil
+}
+
+func (a *App) routes() *http.ServeMux {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/health", a.HealthHandler)
+	mux.HandleFunc("/donations", a.DonationHandler)
+	return mux
+}
+
+func writeJSON(w http.ResponseWriter, status int, body any) {
+	w.WriteHeader(status)
+	if err := json.NewEncoder(w).Encode(body); err != nil {
+		log.Printf("Erro ao escrever resposta: %v", err)
+	}
 }
 
 func (a *App) HealthHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-	w.Write([]byte(`{"status":"ok","service":"donation-service"}`))
+	writeJSON(w, http.StatusOK, map[string]string{"status": "ok", "service": "donation-service"})
 }
 
 func (a *App) DonationHandler(w http.ResponseWriter, r *http.Request) {
@@ -102,8 +159,7 @@ func (a *App) DonationHandler(w http.ResponseWriter, r *http.Request) {
 			go a.sendNotificationEvent(d)
 		}
 
-		w.WriteHeader(http.StatusCreated)
-		json.NewEncoder(w).Encode(d)
+		writeJSON(w, http.StatusCreated, d)
 		return
 	}
 
@@ -113,16 +169,25 @@ func (a *App) DonationHandler(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, `{"error":"Erro interno"}`, http.StatusInternalServerError)
 			return
 		}
-		defer rows.Close()
+		defer func() { _ = rows.Close() }()
 
 		donations := []Donation{}
 		for rows.Next() {
 			var d Donation
-			rows.Scan(&d.ID, &d.NgoID, &d.Amount, &d.DonorName, &d.Status, &d.CreatedAt)
+			if err := rows.Scan(&d.ID, &d.NgoID, &d.Amount, &d.DonorName, &d.Status, &d.CreatedAt); err != nil {
+				log.Printf("Erro ao ler doação: %v", err)
+				http.Error(w, `{"error":"Erro interno"}`, http.StatusInternalServerError)
+				return
+			}
 			donations = append(donations, d)
 		}
+		if err := rows.Err(); err != nil {
+			log.Printf("Erro ao listar doações: %v", err)
+			http.Error(w, `{"error":"Erro interno"}`, http.StatusInternalServerError)
+			return
+		}
 
-		json.NewEncoder(w).Encode(donations)
+		writeJSON(w, http.StatusOK, donations)
 		return
 	}
 
@@ -131,7 +196,10 @@ func (a *App) DonationHandler(w http.ResponseWriter, r *http.Request) {
 
 func (a *App) sendNotificationEvent(d Donation) {
 	body, _ := json.Marshal(d)
-	_, err := a.SqsSvc.SendMessage(&sqs.SendMessageInput{
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	_, err := a.SqsSvc.SendMessage(ctx, &sqs.SendMessageInput{
 		MessageBody: aws.String(string(body)),
 		QueueUrl:    aws.String(a.SqsQueueURL),
 	})

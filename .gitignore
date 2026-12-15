@@ -3,6 +3,16 @@
 
 # .terraform directory - stores downloaded providers and modules
 terraform/.terraform/
-terraform/.terraform*
+terraform/.terraform.lock.hcl.local
+terraform/*.tfstate
+terraform/*.tfstate.*
+terraform/tfplan*
+terraform/bootstrap/remote/*-backend.tfvars
 
 # ms
+.env
+**/.env
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+coverage.out
