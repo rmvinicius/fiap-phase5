@@ -100,7 +100,6 @@ jobs:
       service-name: ngo-service
       working-dir: ngo-service
       environment: ${{ needs.changes.outputs.environment }}
-      push-image: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     secrets: inherit
 
   volunteer-service:
@@ -116,7 +115,6 @@ jobs:
       service-name: volunteer-service
       working-dir: volunteer-service
       environment: ${{ needs.changes.outputs.environment }}
-      push-image: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     secrets: inherit
 
   # ===========================================================================
@@ -135,5 +133,4 @@ jobs:
       service-name: donation-service
       working-dir: donation-service
       environment: ${{ needs.changes.outputs.environment }}
-      push-image: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     secrets: inherit
