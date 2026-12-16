@@ -2,7 +2,7 @@ Deixei prontos os workflows em .github/workflows/monitoring.yml e .github/workfl
 
 Sobre o banco SQL do projeto: o repositório já está configurado para usar o PostgreSQL/RDS vom variáveis de banco, sem precisar mexer no código.
 
-Chave do New Relic (NEW_RELIC_LICENSE_KEY): 26980410971429ca14d87b5092a65214e8c2NRAL
+Chave do New Relic (NEW_RELIC_LICENSE_KEY): xxxx
 Variáveis para preencher/adequar ao ambiente:
 GRAFANA_DB_HOST
 GRAFANA_DB_PORT
