@@ -4,23 +4,20 @@ on:
   push:
     branches: [develop, staging, main]
     paths:
-      - "ngo-service/**"
-      - "donation-service/**"
-      - "volunteer-service/**"
-      - "ruff.toml"
-      - ".github/scripts/**"
+      - "ms/ngo-service/**"
+      - "ms/donation-service/**"
+      - "ms/volunteer-service/**"
       - ".github/workflows/microservice.yml"
-      - ".github/workflows/template-*.yml"
+      - ".github/workflows/template-python.yml"
+      - ".github/workflows/template-go.yml"
   pull_request:
     branches: [develop, staging, main]
     paths:
-      - "ngo-service/**"
-      - "donation-service/**"
-      - "volunteer-service/**"
-      - "ruff.toml"
-      - ".github/scripts/**"
-      - ".github/workflows/microservice.yml"
-      - ".github/workflows/template-*.yml"
+      - "ms/ngo-service/**"
+      - "ms/donation-service/**"
+      - "ms/volunteer-service/**"
+      - ".github/workflows/template-python.yml"
+      - ".github/workflows/template-go.yml"
   workflow_dispatch:
     inputs:
       service:
@@ -39,10 +36,10 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  # Não cancela execuções que podem estar publicando imagens
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+#concurrency:
+#  group: ${{ github.workflow }}-${{ github.ref }}
+#  # Não cancela execuções que podem estar publicando imagens
+#  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   changes:
@@ -50,64 +47,42 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      pull-requests: read
+      #pull-requests: read
     outputs:
       ngo: ${{ steps.filter.outputs.ngo }}
       donation: ${{ steps.filter.outputs.donation }}
       volunteer: ${{ steps.filter.outputs.volunteer }}
-      environment: ${{ steps.resolve.outputs.environment }}
-      push: ${{ steps.resolve.outputs.push }}
+      environment: ${{ steps.resolve.outputs.ENV }}
     steps:
       - name: 📥 Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@v7
         with:
-          persist-credentials: false
+          fetch-depth: 0
 
       - name: 🔍 Resolver ambiente
         id: resolve
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          INPUT_ENV: ${{ inputs.environment }}
-          REF_NAME: ${{ github.ref_name }}
-          BASE_REF: ${{ github.base_ref }}
         run: |
-          # develop → DEV, staging → STG, main → PRD (em PR vale a branch de destino)
-          branch="$REF_NAME"
-          [ "$EVENT_NAME" = "pull_request" ] && branch="$BASE_REF"
-          case "$branch" in
-            main)    environment=PRD ;;
-            staging) environment=STG ;;
-            *)       environment=DEV ;;
-          esac
-          [ "$EVENT_NAME" = "workflow_dispatch" ] && environment="$INPUT_ENV"
-
-          # Só publica no ECR em push/dispatch nas branches de ambiente (nunca em PR)
-          push=false
-          if [ "$EVENT_NAME" != "pull_request" ]; then
-            case "$REF_NAME" in develop|staging|main) push=true ;; esac
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "ENV=${{ inputs.environment }}" >> "$GITHUB_OUTPUT"
+          else
+            case "${{ github.ref_name }}" in
+              develop) echo "ENV=DEV"  >> "$GITHUB_OUTPUT" ;;
+              staging)  echo "ENV=STG"  >> "$GITHUB_OUTPUT" ;;
+              main)     echo "ENV=PRD" >> "$GITHUB_OUTPUT" ;;
+            esac
           fi
-          echo "environment=$environment" >> "$GITHUB_OUTPUT"
-          echo "push=$push" >> "$GITHUB_OUTPUT"
 
       - name: 🔍 Filtrar caminhos alterados
         id: filter
-        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        uses: dorny/paths-filter@v4
         with:
           filters: |
             ngo:
-              - 'ngo-service/**'
-              - 'ruff.toml'
-              - '.github/scripts/**'
-              - '.github/workflows/*.yml'
+              - 'ms/ngo-service/**'
             donation:
-              - 'donation-service/**'
-              - '.github/scripts/**'
-              - '.github/workflows/*.yml'
+              - 'ms/donation-service/**'
             volunteer:
-              - 'volunteer-service/**'
-              - 'ruff.toml'
-              - '.github/scripts/**'
-              - '.github/workflows/*.yml'
+              - 'ms/volunteer-service/**'
 
   # ===========================================================================
   # Python
@@ -125,7 +100,7 @@ jobs:
       service-name: ngo-service
       working-dir: ngo-service
       environment: ${{ needs.changes.outputs.environment }}
-      push-image: ${{ needs.changes.outputs.push == 'true' }}
+      push-image: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     secrets: inherit
 
   volunteer-service:
@@ -141,7 +116,7 @@ jobs:
       service-name: volunteer-service
       working-dir: volunteer-service
       environment: ${{ needs.changes.outputs.environment }}
-      push-image: ${{ needs.changes.outputs.push == 'true' }}
+      push-image: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     secrets: inherit
 
   # ===========================================================================
@@ -160,5 +135,5 @@ jobs:
       service-name: donation-service
       working-dir: donation-service
       environment: ${{ needs.changes.outputs.environment }}
-      push-image: ${{ needs.changes.outputs.push == 'true' }}
+      push-image: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     secrets: inherit
