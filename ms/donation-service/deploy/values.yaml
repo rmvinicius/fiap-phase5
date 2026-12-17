@@ -1,0 +1,72 @@
+name: donation-service
+namespace: application
+port: 8082
+replicas: 1
+resources:
+  limits:
+    cpu: "200m"
+    memory: "512Mi"
+  requests:
+    cpu: "100m"
+    memory: "256Mi"
+image:
+  repository: $ECR
+  name: donation-service
+  tag: "v1.0.0"
+  pullPolicy: IfNotPresent
+configmap:
+  PORT: "8082"
+  AWS_SQS_URL: "https://sqs.us-east-1.amazonaws.com/566588798505/queue-toggle-master"
+  AWS_ENDPOINT_URL_SQS: "https://sqs.us-east-1.amazonaws.com"
+  AWS_REGION: "us-east-1"
+  OTEL_EXPORTER_OTLP_ENDPOINT: "http://alloy.monitoring.svc.cluster.local:4318"
+secrets:
+  DATABASE_URL:
+  AWS_ACCESS_KEY_ID:
+  AWS_SECRET_ACCESS_KEY:
+  AWS_SESSION_TOKEN:
+probes:
+  startup:
+    path: /health
+    initialDelaySeconds: 15
+    periodSeconds: 10
+    failureThreshold: 9
+  liveness:
+    path: /health
+    initialDelaySeconds: 10
+    periodSeconds: 20
+    failureThreshold: 3
+  readiness:
+    path: /health
+    initialDelaySeconds: 5
+    periodSeconds: 10
+    failureThreshold: 3
+service:
+  type: ClusterIP
+  annotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "8082"
+    prometheus.io/path: "/metrics"
+podAnnotations:
+  prometheus.io/scrape: "true"
+  prometheus.io/port: "8082"
+  prometheus.io/path: "/metrics"
+hpa:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 5
+  averageCpuUtilization: 90
+  averageMemoryUtilization: 90
+keda:
+  enabled: true
+  type: aws-sqs-queue
+  minReplicaCount: 0
+  maxReplicaCount: 5
+  cooldownPeriod: 30
+  pollingInterval: 10
+  queueLength: "5"
+  awsRegion: "us-east-1"
+  queueURL: "solidarytech-donations"
+  awsAccessKeyId: QVNJQVlIMjJTNllVUlE1WDdRQUk=
+  awsSecretAccessKey: UUxTakhhZFBRY0Ruek9qc3ZjQkNoSWdvOWgwWXZmL09jRlk5dEdyTQ==
+  awsSessionToken: SVFvSmIzSnBaMmx1WDJWakVQUC8vLy8vLy8vLy93RWFDWFZ6TFhkbGMzUXRNaUpITUVVQ0lRQ2FwZDk0TkJOV09sTnlMS0tzTHFPa3BoZzZFYWh5dlBwTEdNQVd2MmdYWWdJZ0FyL1VCblBsOXdJeWNqVjhjd3ArTVpGTGJuUWJjZ28wdGtPUUM5UTkyTk1xd1FJSXZQLy8vLy8vLy8vL0FSQUFHZ3cxTmpZMU9EZzNPVGcxTURVaURGNlQzdnB2Ym45OUxoaVFHeXFWQWhUd2pCT3BEWG1nRWI2VmorUWRTMHM5WXpXMWE2UG1yeTJPZitKZ010UlJCYlBCTjk4WVBSQkU3T2ZnNVJoL2djYjNBdnhyZ1FDRlN5WHNhWEh5UFpoa0Z4M3lDdUxPTk1uTk5JTDdpemJmY3dmcmQweXRZci9uRWhHdUNLd3E5L21GUzF2UDVNWWM5K2J1dkVyMHBNdDN1Z29xb1RMcGpoRHkzVXEzbTVBQnE3VEdyVWhzOE00WmVxWTE4YW5KUWZSZXhnUlV6MVRwSitna3NWVGZDMzVMdmVXeE5yMVJDWXlaV05qeWxqWTRzTVBIVWY1aGFrYjhZaFhTL2lKS0YwY0ZDSG50RmxCS0hhNG9uS2w0ZVl6OEttL2x3cWlyMmMwVWFobDBpS0VhWDVFS3Z0LzVGUk9iQS8ySVVtRDZPeXM2M0Y1SmNmVDdqVFFSWS96STdiZW1nT2xHN2FUNUtJZmlmcVkwSXBmZ3AzQnFTd013ajRIbzF3WTZuUUhKUzFhMjBhYVVxZlRHNU80blBIaEZ6MVV1Y3oraFJSY1o4dkpBOXp1TUJ6QzVMNVFhc0MyMjFnZ1ROYnJFU2h6YlZmMW5MVUNVS0dhd3M0cTVUdExtZ01zdDFXblRycm5hRFRsSmRQREpDaHZhWEozU3BIUVlrbDhqYlRKWU9wL1VNcHA5clgvQWhOc0lUNEhXVmZ4WDhiZkFqbzc0NHJ5QnBLb2V6bCtRdUtXTFRFSm5HSDhsV2pKVmozVndsbkswMTdoYnBQM1RkT3dzNDhkdg==
