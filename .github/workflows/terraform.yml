@@ -31,8 +31,8 @@ on:
         type: boolean
         default: false
 
-environment:
-  AWS_REGION: "us-east-1"
+env:
+  AWS_REGION: us-east-1
 
 jobs:
   terraform-plan:
