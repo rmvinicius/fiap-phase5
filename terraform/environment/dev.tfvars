@@ -64,8 +64,8 @@ rds_database_instances = [
     password = ""
   },
   {
-    name     = "rds-solidary-volunteer"
-    db_name  = "volunteers_db"
+    name     = "rds-solidary-grafana"
+    db_name  = "grafana_db"
     username = "postgres"
     password = ""
   },
