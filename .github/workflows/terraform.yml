@@ -28,7 +28,8 @@ on:
       confirm_destroy:
         description: "Confirme que deseja realizar o Destroy"
         required: false
-        type: string
+        type: boolean
+        default: false
 
 environment:
   AWS_REGION: "us-east-1"
@@ -108,7 +109,7 @@ jobs:
         run: terraform validate
 
       - name: 📋 Plan to Apply
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.operation != 'destroy' && inputs.confirm_destroy != 'DESTROY' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.operation != 'destroy' && inputs.confirm_destroy != 'true' }}
         env:
           TF_VAR_rds_password_donation_db: ${{ secrets[format('RDS_PASSWORD_DONATION_DB_{0}', steps.resolve.outputs.ENV)] }}
           TF_VAR_rds_password_ngo_db: ${{ secrets[format('RDS_PASSWORD_NGO_DB_{0}', steps.resolve.outputs.ENV)] }}
@@ -116,7 +117,7 @@ jobs:
         run: terraform plan -var-file="environment/${{ steps.resolve.outputs.ENV_LOWER }}.tfvars" -out=tfplan-apply
 
       - name: 📤 Upload tfplan for apply
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.operation != 'destroy' && inputs.confirm_destroy != 'DESTROY' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.operation != 'destroy' && inputs.confirm_destroy != 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: tfplan-${{ steps.resolve.outputs.ENV }}-apply
@@ -125,7 +126,7 @@ jobs:
           if-no-files-found: error
 
       - name: 📋 Plan to Destroy
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.operation == 'destroy' && inputs.confirm_destroy == 'DESTROY' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.operation == 'destroy' && inputs.confirm_destroy == 'true' }}
         env:
           TF_VAR_rds_password_donation_db: ${{ secrets[format('RDS_PASSWORD_DONATION_DB_{0}', steps.resolve.outputs.ENV)] }}
           TF_VAR_rds_password_ngo_db: ${{ secrets[format('RDS_PASSWORD_NGO_DB_{0}', steps.resolve.outputs.ENV)] }}
@@ -133,7 +134,7 @@ jobs:
         run: terraform plan -destroy -var-file="environment/${{ steps.resolve.outputs.ENV_LOWER }}.tfvars" -out=tfplan-destroy
 
       - name: 📤 Upload tfplan for apply
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.operation == 'destroy' && inputs.confirm_destroy == 'DESTROY' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.operation == 'destroy' && inputs.confirm_destroy == 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: tfplan-${{ steps.resolve.outputs.ENV }}-destroy
@@ -188,7 +189,7 @@ jobs:
 
   terraform-destroy:
     name: "💥 Destroy · ${{ inputs.environment }}"
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.operation == 'destroy' && inputs.confirm_destroy == 'DESTROY' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.operation == 'destroy' && inputs.confirm_destroy == 'true' }}
     needs: terraform-plan
     runs-on: ubuntu-latest
     defaults:
