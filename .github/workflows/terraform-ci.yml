@@ -30,9 +30,6 @@ on:
         required: false
         type: string
 
-permissions:
-  contents: read
-
 environment:
   AWS_REGION: "us-east-1"
 
