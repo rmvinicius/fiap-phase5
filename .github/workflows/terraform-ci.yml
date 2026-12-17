@@ -31,6 +31,9 @@ on:
         type: boolean
         default: false
 
+environment:
+  AWS_REGION: "us-east-1"
+
 jobs:
   terraform-plan:
     name: "📋 Terraform Plan · ${{ github.ref_name }}"
@@ -127,11 +130,12 @@ jobs:
 
   terraform-apply:
     name: "⚙️ Terraform Apply · ${{ github.ref_name }}"
-    if: ${{ github.event_name == 'workflow_dispatch' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.operation == 'apply' }}
     needs: terraform-plan
     runs-on: ubuntu-latest
-    env:
-      AWS_REGION: "us-east-1"
+    defaults:
+      run:
+        working-directory: terraform
     steps:
       - name: 📥 Checkout
         uses: actions/checkout@v7
@@ -145,6 +149,8 @@ jobs:
 
       - name: 🔧 Setup Terraform
         uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.15.0
 
       - name: 🔧 Configure AWS
         uses: aws-actions/configure-aws-credentials@v6
@@ -155,15 +161,55 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
 
       - name: 🔧 Init
-        working-directory: terraform
         run: terraform init -backend-config="bootstrap/remote/${{ steps.resolve.outputs.ENV_LOWER }}-backend.tfvars"
 
       - name: 📥 Download tfplan artifact
         uses: actions/download-artifact@v4
         with:
-          name: tfplan-${{ steps.resolve.outputs.ENV }}
+          name: tfplan-${{ inputs.environment }}-apply
           path: terraform
 
       - name: ⚙️ Apply
-        working-directory: terraform
         run: terraform apply -auto-approve tfplan
+
+
+  terraform-destroy:
+    name: "💥 Destroy · ${{ inputs.environment }}"
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.operation == 'destroy' && inputs.confirm_destroy == 'true' }}
+    needs: terraform-plan
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: terraform
+    steps:
+      - name: 📥 Checkout
+        uses: actions/checkout@v7
+
+      - name: 🔧 Setup Terraform
+        uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.15.0
+
+      - name: 🔍 Resolve environment (lowercase)
+        id: env-lower
+        run: echo "LOWER=$(echo '${{ inputs.environment }}' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
+
+      - name: 🔧 Configure AWS
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          aws-access-key-id:     ${{ secrets[format('AWS_ACCESS_KEY_ID_{0}', inputs.environment)] }}
+          aws-secret-access-key: ${{ secrets[format('AWS_SECRET_ACCESS_KEY_{0}', inputs.environment)] }}
+          aws-session-token:     ${{ secrets[format('AWS_SESSION_TOKEN_{0}', inputs.environment)] }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: 🔧 Init
+        run: terraform init -backend-config="bootstrap/remote/${{ steps.env-lower.outputs.LOWER }}-backend.tfvars"
+
+      - name: 📥 Download destroy artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: tfplan-${{ inputs.environment }}-destroy
+          path: terraform
+
+      - name: ⚙️ Apply destroy
+        run: terraform apply -auto-approve tfplan-destroy
