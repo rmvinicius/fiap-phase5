@@ -1,4 +1,4 @@
-name: "🌍 Terraform Plan/Apply"
+name: "🌍 Terraform"
 
 on:
   pull_request:
