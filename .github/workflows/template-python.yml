@@ -16,13 +16,6 @@ on:
         required: false
         type: string
         default: "3.13"
-    secrets:
-      AWS_ACCESS_KEY_ID:
-        required: false
-      AWS_SECRET_ACCESS_KEY:
-        required: false
-      AWS_SESSION_TOKEN:
-        required: false
 
 env:
   AWS_REGION: us-east-1
@@ -62,7 +55,7 @@ jobs:
         run: bandit -r . -x ./tests --severity-level high
 
       - name: 🔍 SCA, segredos e configuração (trivy fs)
-        uses: aquasecurity/trivy-action@master
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
           scan-ref: ${{ inputs.working-dir }}
@@ -73,7 +66,7 @@ jobs:
           exit-code: "1"
 
       - name: 🔍 Lint do Dockerfile (hadolint)
-        uses: hadolint/hadolint-action@v3
+        uses: hadolint/hadolint-action@v3.5.0
         with:
           dockerfile: ${{ inputs.working-dir }}/Dockerfile
           failure-threshold: warning
@@ -99,7 +92,7 @@ jobs:
           docker build -t $REGISTRY/$REPOSITORY:$IMAGE_TAG .
 
       - name: 🛡️ Scan de vulnerabilidades (trivy)
-        uses: aquasecurity/trivy-action@master
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: '${{ steps.login-ecr.outputs.registry }}/${{ inputs.service-name }}:v1.0.0-${{ github.run_number }}-${{ inputs.environment }}'
           format: 'table'
