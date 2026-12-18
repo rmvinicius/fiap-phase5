@@ -40,7 +40,7 @@ jobs:
         with:
           python-version: ${{ inputs.python-version }}
           cache: pip
-          cache-dependency-path: ${{ inputs.working-dir }}/requirements*.txt
+          cache-dependency-path: ${{ inputs.working-dir }}/requirements.txt
 
       - name: 📦 Instalar dependências
         run: pip install -r requirements.txt
@@ -110,7 +110,7 @@ jobs:
           docker push $REGISTRY/$REPOSITORY:$IMAGE_TAG
 
       - name: 📝 Atualizar tag da imagem no values.yaml
-        working-directory: ms/${{ inputs.service-name }}/deploy
+        working-directory: ${{ inputs.service-name }}/deploy
         env:
           IMAGE_TAG: v1.0.0-${{ github.run_number }}-${{ inputs.environment }}
         run: |

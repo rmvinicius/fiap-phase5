@@ -98,7 +98,7 @@ jobs:
     uses: ./.github/workflows/template-python.yml
     with:
       service-name: ngo-service
-      working-dir: ngo-service
+      working-dir: ms/ngo-service
       environment: ${{ needs.changes.outputs.environment }}
     secrets: inherit
 
@@ -113,7 +113,7 @@ jobs:
     uses: ./.github/workflows/template-python.yml
     with:
       service-name: volunteer-service
-      working-dir: volunteer-service
+      working-dir: ms/volunteer-service
       environment: ${{ needs.changes.outputs.environment }}
     secrets: inherit
 
@@ -131,6 +131,6 @@ jobs:
     uses: ./.github/workflows/template-go.yml
     with:
       service-name: donation-service
-      working-dir: donation-service
+      working-dir: ms/donation-service
       environment: ${{ needs.changes.outputs.environment }}
     secrets: inherit
