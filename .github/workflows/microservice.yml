@@ -92,7 +92,7 @@ jobs:
     needs: changes
     if: |
       needs.changes.outputs.ngo == 'true'
-      || (github.event_name == 'workflow_dispatch' && contains(fromJSON('["all","ngo-service"]'), inputs.service))
+      || (github.event_name == 'workflow_dispatch' && (inputs.service == 'all' || inputs.service == 'ngo-service'))
     permissions:
       contents: write
     uses: ./.github/workflows/template-python.yml
@@ -107,7 +107,7 @@ jobs:
     needs: changes
     if: |
       needs.changes.outputs.volunteer == 'true'
-      || (github.event_name == 'workflow_dispatch' && contains(fromJSON('["all","volunteer-service"]'), inputs.service))
+      || (github.event_name == 'workflow_dispatch' && (inputs.service == 'all' || inputs.service == 'volunteer-service'))
     permissions:
       contents: write
     uses: ./.github/workflows/template-python.yml
@@ -125,7 +125,7 @@ jobs:
     needs: changes
     if: |
       needs.changes.outputs.donation == 'true'
-      || (github.event_name == 'workflow_dispatch' && contains(fromJSON('["all","donation-service"]'), inputs.service))
+      || (github.event_name == 'workflow_dispatch' && (inputs.service == 'all' || inputs.service == 'donation-service'))
     permissions:
       contents: write
     uses: ./.github/workflows/template-go.yml
