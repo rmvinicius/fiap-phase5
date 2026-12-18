@@ -5,8 +5,9 @@ import time
 import uuid
 
 import boto3
+from botocore.exceptions import ClientError
 from dotenv import load_dotenv
-from flask import Flask, request, jsonify
+from flask import Flask, jsonify, request
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 log = logging.getLogger(__name__)
@@ -26,7 +27,7 @@ try:
     dynamodb = boto3.resource("dynamodb", region_name=AWS_REGION)
     table = dynamodb.Table(DYNAMODB_TABLE)
     log.info(f"Conectado à tabela DynamoDB: {DYNAMODB_TABLE}")
-except psycopg2.Error as e:
+except ClientError as e:
     log.critical(f"Falha ao conectar no DynamoDB: {e}")
     sys.exit(1)
 
@@ -52,7 +53,7 @@ def register_volunteer():
     try:
         table.put_item(Item=item)
         return jsonify(item), 201
-    except psycopg2.Error as e:
+    except ClientError as e:
         log.error(f"Erro ao salvar voluntário no DynamoDB: {e}")
         return jsonify({"error": "Erro interno ao processar dados"}), 500
 
@@ -65,7 +66,7 @@ def get_volunteers_by_ngo(ngo_id):
             FilterExpression=boto3.dynamodb.conditions.Attr('ngo_id').eq(ngo_id)
         )
         return jsonify(response.get('Items', [])), 200
-    except psycopg2.Error as e:
+    except ClientError as e:
         log.error(f"Erro ao buscar dados no DynamoDB: {e}")
         return jsonify({"error": "Erro interno"}), 500
 
