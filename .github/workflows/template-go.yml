@@ -51,7 +51,6 @@ jobs:
           go mod download
 
       - name: 🔍 Lint (golangci-lint)
-        working-directory: ${{ inputs.working-dir }}
         uses: golangci/golangci-lint-action@v9
         with:
           version: v2.15.0
