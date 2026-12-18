@@ -54,6 +54,10 @@ def create_ngo():
         conn.rollback()
         log.error(f"Erro ao criar ONG: {e}")
         return jsonify({"error": "Erro interno"}), 500
+    except Exception as e:
+        conn.rollback()
+        log.error(f"Erro ao criar ONG: {e}")
+        return jsonify({"error": "Erro interno"}), 500
     finally:
         pool.putconn(conn)
 
