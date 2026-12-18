@@ -46,13 +46,19 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: 🔍 Lint (ruff)
-        run: ruff check .
+        run: |
+          pip install ruff
+          ruff check .
 
       - name: 🧪 Testes (pytest)
-        run: pytest -v
+        run: |
+          pip install pytest
+          pytest
 
       - name: 🔍 SAST (bandit)
-        run: bandit -r . -x ./tests --severity-level high
+        run: |
+          pip install bandit
+          bandit -r . --severity-level high
 
       - name: 🔍 SCA, segredos e configuração (trivy fs)
         uses: aquasecurity/trivy-action@v0.36.0
