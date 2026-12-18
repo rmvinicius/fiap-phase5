@@ -50,11 +50,7 @@ def create_ngo():
     except psycopg2.IntegrityError:
         conn.rollback()
         return jsonify({"error": "E-mail já cadastrado"}), 409
-    except psycopg2.Error as e:
-        conn.rollback()
-        log.error(f"Erro ao criar ONG: {e}")
-        return jsonify({"error": "Erro interno"}), 500
-    except psycopg2.Error as e:
+    except (psycopg2.Error, RuntimeError) as e:
         conn.rollback()
         log.error(f"Erro ao criar ONG: {e}")
         return jsonify({"error": "Erro interno"}), 500
