@@ -116,7 +116,7 @@ jobs:
           docker push $REGISTRY/$REPOSITORY:$IMAGE_TAG
 
       - name: 📝 Atualizar tag da imagem no values.yaml
-        working-directory: ${{ inputs.service-name }}/deploy
+        working-directory: ${{ inputs.working-dir }}/deploy
         env:
           IMAGE_TAG: v1.0.0-${{ github.run_number }}-${{ inputs.environment }}
         run: |
