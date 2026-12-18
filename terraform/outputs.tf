@@ -39,6 +39,11 @@ output "sg_public_id" {
   value = module.network.sg_public_id
 }
 
+### EC2
+output "ec2_instance_id" {
+  value = module.ec2.instance_id
+}
+
 ### SQS Output
 output "sqs_id" {
   value = module.sqs.sqs_id
@@ -83,12 +88,12 @@ output "database_arns" {
   value = module.rds.database_arns
 }
 
-### RDS Output
-output "redis_endpoint" {
-  value = module.redis.redis_endpoint
-}
-
 ### ECR Output
 output "ecr_repository_urls" {
   value = module.ecr.repository_urls
 }
+
+### REDIS Output
+#output "redis_endpoint" {
+#  value = module.redis.redis_endpoint
+#}

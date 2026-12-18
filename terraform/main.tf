@@ -1,23 +1,41 @@
 ### MODULE NETWORK
 module "network" {
-  source                          = "./modules/network"
-  vpc_cidr_block                  = var.vpc_cidr_block
-  vpc_instance_tenancy            = var.vpc_instance_tenancy
-  subnets                         = var.subnets
-  create_nat_gateway                 = var.create_nat_gateway
-  vpc_name                        = var.vpc_name
-  environment                     = var.environment
-  igw_name                        = var.igw_name
-  eip_name                        = var.eip_name
-  nat_gateway_name                = var.nat_gateway_name
-  route_table_public_name         = var.route_table_public_name
-  route_table_private_name        = var.route_table_private_name
-  security_group_private_name        = var.security_group_private_name
-  security_group_private_description = var.security_group_private_description
-  security_group_public_name         = var.security_group_public_name
-  security_group_public_description  = var.security_group_public_description
+  source                               = "./modules/network"
+  vpc_cidr_block                       = var.vpc_cidr_block
+  vpc_instance_tenancy                 = var.vpc_instance_tenancy
+  subnets                              = var.subnets
+  create_nat_gateway                   = var.create_nat_gateway
+  vpc_name                             = var.vpc_name
+  environment                          = var.environment
+  igw_name                             = var.igw_name
+  eip_name                             = var.eip_name
+  nat_gateway_name                     = var.nat_gateway_name
+  route_table_public_name              = var.route_table_public_name
+  route_table_private_name             = var.route_table_private_name
+  security_group_private_name          = var.security_group_private_name
+  security_group_private_description   = var.security_group_private_description
+  security_group_public_name           = var.security_group_public_name
+  security_group_public_description    = var.security_group_public_description
   security_group_private_ingress_rules = var.security_group_private_ingress_rules
   security_group_public_ingress_rules  = var.security_group_public_ingress_rules
+}
+
+### MODULE EC2
+module "ec2" {
+  source                          = "./modules/ec2"
+  environment                     = var.environment
+  ec2_instance_name               = var.ec2_instance_name
+  ec2_ami_id                      = var.ec2_ami_id
+  ec2_instance_type               = var.ec2_instance_type
+  ec2_subnet_id                   = module.network.public_subnet_ids[0]
+  ec2_associate_public_ip_address = var.ec2_associate_public_ip_address
+  ec2_security_group_ids          = [module.network.sg_public_id]
+  ec2_key_name                    = var.ec2_key_name
+  ec2_monitoring                  = var.ec2_monitoring
+  ec2_root_volume_size            = var.ec2_root_volume_size
+  ec2_root_volume_type            = var.ec2_root_volume_type
+  ec2_encrypted                   = var.ec2_encrypted
+  ec2_delete_on_termination       = var.ec2_delete_on_termination
 }
 
 ### MODULE SQS
@@ -36,9 +54,9 @@ module "sqs" {
 ### MODULE RDS
 locals {
   rds_db_passwords = {
-    "ngo_db"        = var.rds_password_auth_db
-    "donations_db"  = var.rds_password_flags_db
-    "volunteers_db" = var.rds_password_targeting_db
+    "ngo_db"       = var.rds_password_ngo_db
+    "donation_db"  = var.rds_password_donation_db
+    "grafana_db"   = var.rds_password_grafana_db
   }
 
   rds_instances = [for db in var.rds_database_instances : {
@@ -92,24 +110,24 @@ module "dynamodb" {
   dynamodb_attributes     = var.dynamodb_attributes
 }
 
-### MODULE REDIS
-module "redis" {
-  source                     = "./modules/redis"
-  environment                = var.environment
-  redis_cluster_id           = var.redis_cluster_id
-  redis_engine               = var.redis_engine
-  redis_node_type            = var.redis_node_type
-  redis_num_cache_nodes      = var.redis_num_cache_nodes
-  redis_parameter_group_name = var.redis_parameter_group_name
-  redis_port                 = var.redis_port
-  redis_subnet_group_name    = var.redis_subnet_group_name
-  redis_security_group_ids   = [module.network.sg_private_id]
-  redis_subnet_ids           = module.network.redis_subnet_ids
-}
-
 ### MODULE ECR
 module "ecr" {
   source           = "./modules/ecr"
   environment      = var.environment
   ecr_repositories = var.ecr_repositories
 }
+
+### MODULE REDIS
+#module "redis" {
+#  source                     = "./modules/redis"
+#  environment                = var.environment
+#  redis_cluster_id           = var.redis_cluster_id
+#  redis_engine               = var.redis_engine
+#  redis_node_type            = var.redis_node_type
+#  redis_num_cache_nodes      = var.redis_num_cache_nodes
+#  redis_parameter_group_name = var.redis_parameter_group_name
+#  redis_port                 = var.redis_port
+#  redis_subnet_group_name    = var.redis_subnet_group_name
+#  redis_security_group_ids   = [module.network.sg_private_id]
+#  redis_subnet_ids           = module.network.redis_subnet_ids
+#}

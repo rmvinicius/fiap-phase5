@@ -105,6 +105,48 @@ variable "security_group_public_ingress_rules" {
   description = "Ingress rules for the public security group"
 }
 
+### EC2
+variable "ec2_instance_name" {
+  type = string
+}
+
+variable "ec2_ami_id" {
+  type        = string
+  description = "AMI ID for the instance. When omitted, the latest Amazon Linux 2023 x86_64 AMI is selected."
+}
+
+variable "ec2_instance_type" {
+  type = string
+}
+
+variable "ec2_associate_public_ip_address" {
+  type = bool
+}
+
+variable "ec2_key_name" {
+  type = string
+}
+
+variable "ec2_monitoring" {
+  type = bool
+}
+
+variable "ec2_root_volume_size" {
+  type = number
+}
+
+variable "ec2_root_volume_type" {
+  type = string
+}
+
+variable "ec2_encrypted" {
+  type = bool
+}
+
+variable "ec2_delete_on_termination" {
+  type = bool
+}
+
 ### SQS
 variable "sqs_name" {
   type = string
@@ -145,19 +187,19 @@ variable "rds_database_instances" {
   description = "List of RDS instance definitions. The password field can be left empty and will be filled from the per-database password variables."
 }
 
-variable "rds_password_auth_db" {
+variable "rds_password_ngo_db" {
   type        = string
   sensitive   = true
   description = "Master password for the NGO database (set via TF_VAR_rds_password_auth_db)."
 }
 
-variable "rds_password_flags_db" {
+variable "rds_password_donation_db" {
   type        = string
   sensitive   = true
   description = "Master password for the donations database (set via TF_VAR_rds_password_flags_db)."
 }
 
-variable "rds_password_targeting_db" {
+variable "rds_password_grafana_db" {
   type        = string
   sensitive   = true
   description = "Master password for the volunteer database (set via TF_VAR_rds_password_targeting_db)."
@@ -259,36 +301,36 @@ variable "dynamodb_attributes" {
   }))
 }
 
-### REDIS
-variable "redis_cluster_id" {
-  type = string
-}
-
-variable "redis_engine" {
-  type = string
-}
-
-variable "redis_node_type" {
-  type = string
-}
-
-variable "redis_num_cache_nodes" {
-  type = number
-}
-
-variable "redis_parameter_group_name" {
-  type = string
-}
-
-variable "redis_port" {
-  type = number
-}
-
-variable "redis_subnet_group_name" {
-  type = string
-}
-
 ### ECR
 variable "ecr_repositories" {
   type = list(string)
 }
+
+### REDIS
+#variable "redis_cluster_id" {
+#  type = string
+#}
+#
+#variable "redis_engine" {
+#  type = string
+#}
+#
+#variable "redis_node_type" {
+#  type = string
+#}
+#
+#variable "redis_num_cache_nodes" {
+#  type = number
+#}
+#
+#variable "redis_parameter_group_name" {
+#  type = string
+#}
+#
+#variable "redis_port" {
+#  type = number
+#}
+#
+#variable "redis_subnet_group_name" {
+#  type = string
+#}
