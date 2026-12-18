@@ -12,7 +12,7 @@ resources:
 image:
   repository: $ECR
   name: ngo-service
-  tag: "v1.0.0-18-DEV"
+  tag: "v1.0.0-20-DEV"
   pullPolicy: IfNotPresent
 configmap:
   PORT: "8081"
