@@ -61,9 +61,9 @@ jobs:
           echo "ENV_LOWER=$(echo "${ENV_VAL}" | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
 
       - name: 🔧 Setup Terraform
-        uses: hashicorp/setup-terraform@v3
+        uses: hashicorp/setup-terraform@v4
         with:
-          terraform_version: 1.15.0
+          terraform_version: 1.17.3
 
       - name: 🔧 Configure AWS
         uses: aws-actions/configure-aws-credentials@v6
