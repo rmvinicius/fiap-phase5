@@ -28,6 +28,10 @@ nat_gateway_name                = "nat-dev-solidary"
 route_table_public_name         = "rt-dev-solidary-public"
 route_table_private_name        = "rt-dev-solidary-private"
 
+public_subnet_name = "snet-dev-pub-1a"
+eks_subnet_names   = ["snet-dev-aks-1a", "snet-dev-aks-1b"]
+rds_subnet_names   = ["snet-dev-rds-1a", "snet-dev-rds-1b"]
+
 security_group_private_ingress_rules = [
   {
     description  = "Allow HTTPS from SG Public"

@@ -23,13 +23,13 @@ output "private_route_table_id" {
 }
 
 output "public_subnet_ids" {
-  value = [aws_subnet.subnets["snet-prd-pub-1a"].id]
+  value = [aws_subnet.subnets[var.public_subnet_name].id]
 }
 
 output "private_subnet_ids" {
   value = [
     for name, subnet in aws_subnet.subnets : subnet.id
-    if name != "snet-prd-pub-1a"
+    if name != var.public_subnet_name
   ]
 }
 
@@ -42,17 +42,11 @@ output "sg_public_id" {
 }
 
 output "eks_subnet_ids" {
-  value = [
-    aws_subnet.subnets["snet-prd-aks-1a"].id,
-    aws_subnet.subnets["snet-prd-aks-1b"].id,
-  ]
+  value = [for name in var.eks_subnet_names : aws_subnet.subnets[name].id]
 }
 
 output "rds_subnet_ids" {
-  value = [
-    aws_subnet.subnets["snet-prd-rds-1a"].id,
-    aws_subnet.subnets["snet-prd-rds-1b"].id,
-  ]
+  value = [for name in var.rds_subnet_names : aws_subnet.subnets[name].id]
 }
 
 #output "redis_subnet_ids" {

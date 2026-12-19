@@ -19,4 +19,4 @@ solidarytech-tfstate-ID_CONTA
 # Melhorias
 
 [ ] Criar auto version
-[ ] Definir um template para template-go e template-python
+[x] Definir um template para template-go e template-python

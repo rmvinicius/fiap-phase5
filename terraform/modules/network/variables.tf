@@ -88,3 +88,18 @@ variable "security_group_public_ingress_rules" {
   default     = []
   description = "Ingress rules for the public security group"
 }
+
+variable "public_subnet_name" {
+  type        = string
+  description = "Key of the public subnet used for the NAT Gateway and public route table"
+}
+
+variable "eks_subnet_names" {
+  type        = list(string)
+  description = "Keys of the EKS node subnets"
+}
+
+variable "rds_subnet_names" {
+  type        = list(string)
+  description = "Keys of the RDS subnet group subnets"
+}

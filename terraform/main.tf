@@ -18,6 +18,9 @@ module "network" {
   security_group_public_description    = var.security_group_public_description
   security_group_private_ingress_rules = var.security_group_private_ingress_rules
   security_group_public_ingress_rules  = var.security_group_public_ingress_rules
+  public_subnet_name                   = var.public_subnet_name
+  eks_subnet_names                     = var.eks_subnet_names
+  rds_subnet_names                     = var.rds_subnet_names
 }
 
 ### MODULE EC2

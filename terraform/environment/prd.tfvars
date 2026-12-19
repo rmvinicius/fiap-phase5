@@ -28,6 +28,10 @@ nat_gateway_name                = "nat-prd-solidary"
 route_table_public_name         = "rt-prd-solidary-public"
 route_table_private_name        = "rt-prd-solidary-private"
 
+public_subnet_name = "snet-prd-pub-1a"
+eks_subnet_names   = ["snet-prd-aks-1a", "snet-prd-aks-1b"]
+rds_subnet_names   = ["snet-prd-rds-1a", "snet-prd-rds-1b"]
+
 security_group_private_ingress_rules = [
   {
     description  = "Allow HTTPS from SG Public"
