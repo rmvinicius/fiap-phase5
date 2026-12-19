@@ -12,7 +12,7 @@ resources:
 image:
   repository: $ECR
   name: donation-service
-  tag: "v1.0.0-23-DEV"
+  tag: "v1.0.0-25-DEV"
   pullPolicy: IfNotPresent
 configmap:
   PORT: "8082"
