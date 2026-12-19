@@ -5,12 +5,12 @@ on:
     branches: [ develop, staging, main ]
     paths:
       - 'helm/**'
-      - '.github/workflows/helm-ci.yml'
+      - '.github/workflows/helm.yml'
   pull_request:
     branches: [ develop, staging, main ]
     paths:
       - 'helm/**'
-      - '.github/workflows/helm-ci.yml'
+      - '.github/workflows/helm.yml'
   workflow_dispatch:
     inputs:
       environment:

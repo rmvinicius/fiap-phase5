@@ -4,12 +4,12 @@ on:
   push:
     branches: [ develop, staging, main ]
     paths:
-      - 'gitops/argocd/applications/**'
+      - 'gitops/**'
       - '.github/workflows/gitops.yml'
   pull_request:
     branches: [ develop, staging, main ]
     paths:
-      - 'gitops/argocd/applications/**'
+      - 'gitops/**'
       - '.github/workflows/gitops.yml'
   workflow_dispatch:
     inputs:
@@ -78,4 +78,4 @@ jobs:
 
       - name: 📦 Install Gitops
         run: |
-          kubectl apply -f gitops/argocd/applications/
+          kubectl apply -f gitops/
