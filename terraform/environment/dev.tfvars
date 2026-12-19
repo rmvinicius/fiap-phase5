@@ -1,5 +1,5 @@
 ### TAGS
-environment = "Production"
+environment = "Developer"
 
 ### REGION
 aws_region = "us-east-1"
