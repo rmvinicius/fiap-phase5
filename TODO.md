@@ -38,7 +38,7 @@ RDS_PASSWORD_NGO_DB_PRD
 [ ] Instalar serviços no kubernetes
 [ ] Configurar gitops
 [ ] Configurar stack de monitoramento
-[ ] Configurar microserviços com OTEL
+[x] Configurar microserviços com OTEL
 [ ] Configurar alertmanager
 [ ] Configurar pagerduty
 [ ] Configurar slack

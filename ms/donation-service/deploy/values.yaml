@@ -20,6 +20,8 @@ configmap:
   AWS_ENDPOINT_URL_SQS: "https://sqs.us-east-1.amazonaws.com"
   AWS_REGION: "us-east-1"
   OTEL_EXPORTER_OTLP_ENDPOINT: "http://alloy.monitoring.svc.cluster.local:4318"
+  OTEL_EXPORTER_OTLP_PROTOCOL: "http/protobuf"
+  OTEL_SERVICE_NAME: "donation-service"
 secrets:
   DATABASE_URL:
   AWS_ACCESS_KEY_ID:

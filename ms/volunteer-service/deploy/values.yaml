@@ -20,6 +20,8 @@ configmap:
   AWS_ENDPOINT_URL_DYNAMODB: "https://dynamodb.us-east-1.amazonaws.com"
   AWS_REGION: "us-east-1"
   OTEL_EXPORTER_OTLP_ENDPOINT: "http://alloy.monitoring.svc.cluster.local:4318"
+  OTEL_EXPORTER_OTLP_PROTOCOL: "http/protobuf"
+  OTEL_SERVICE_NAME: "volunteer-service"
 secrets:
   AWS_ACCESS_KEY_ID:
   AWS_SECRET_ACCESS_KEY:

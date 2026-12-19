@@ -17,6 +17,8 @@ image:
 configmap:
   PORT: "8081"
   OTEL_EXPORTER_OTLP_ENDPOINT: "http://alloy.monitoring.svc.cluster.local:4318"
+  OTEL_EXPORTER_OTLP_PROTOCOL: "http/protobuf"
+  OTEL_SERVICE_NAME: "ngo-service"
 secrets:
   DATABASE_URL:
 probes:
