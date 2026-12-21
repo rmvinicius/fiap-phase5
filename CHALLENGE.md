@@ -1,362 +1,160 @@
-# 🚀 SolidaryTech — Hackathon Fase 5
-
-Bem-vindo ao repositório oficial da **SolidaryTech**.
-
-Este monorepo contém os microsserviços que compõem a plataforma da ONG e servirá como base para os desafios do Hackathon Fase 5.
-
-O objetivo principal deste projeto é aplicar conceitos modernos de:
-
-- SRE (Site Reliability Engineering)
-- FinOps
-- Multicloud
-- ITSM
-- Observabilidade
-- Resiliência
-- Kubernetes & GitOps
-- Infraestrutura como Código (IaC)
-
----
-
-# 🏗️ Arquitetura dos Microsserviços
-
-O ecossistema é composto por **3 microsserviços independentes**, desenvolvidos com tecnologias diferentes para simular um ambiente corporativo distribuído.
-
----
-
-## 1️⃣ NGO Service — Cadastro de ONGs
-
-| Item | Valor |
-|---|---|
-| Linguagem | Python 3.9+ |
-| Framework | Flask |
-| Banco de Dados | PostgreSQL |
-| Porta Local | `8081` |
-
-### 📌 Descrição
-Responsável pelo gerenciamento e cadastro das ONGs parceiras da plataforma.
-
----
-
-## 2️⃣ Donation Service — Processamento de Doações
-
-| Item | Valor |
-|---|---|
-| Linguagem | Go 1.21+ |
-| Banco de Dados | PostgreSQL |
-| Mensageria | AWS SQS |
-| Porta Local | `8082` |
-
-### 📌 Descrição
-Este é o **Hot Path** da aplicação.
-
-Responsável pelo processamento das doações e publicação de eventos assíncronos em filas para processamento posterior.
-
----
-
-## 3️⃣ Volunteer Service — Gestão de Voluntários
-
-| Item | Valor |
-|---|---|
-| Linguagem | Python 3.9+ |
-| Framework | Flask |
-| Banco de Dados | AWS DynamoDB |
-| Porta Local | `8083` |
-
-### 📌 Descrição
-Gerencia o cadastro e inscrição de voluntários interessados em apoiar as ONGs parceiras.
-
-Utiliza armazenamento NoSQL nativo da AWS com foco em escalabilidade.
-
----
-
-# 📁 Estrutura do Repositório
-
-```text
-.
-├── ngo-service/          # Código Python e scripts SQL do serviço de ONGs
-├── donation-service/     # Código Go e scripts SQL do serviço de doações
-└── volunteer-service/    # Código Python do serviço de voluntários
-```
-
----
-
-# 🚀 Executando Localmente
-
-Antes de realizar deploy em Kubernetes e automatizações CI/CD, recomenda-se validar todo o ambiente localmente.
-
----
-
-# ✅ Pré-requisitos
-
-Certifique-se de possuir os seguintes itens instalados:
-
-- Python 3.9+
-- Go 1.21+
-- Docker (opcional, mas recomendado)
-- PostgreSQL
-- AWS CLI configurado
-- Credenciais AWS válidas
-
----
-
-# 🛠️ Passo 1 — Preparação da Infraestrutura
-
-## PostgreSQL
-
-Crie dois bancos de dados independentes:
-
-### Banco `ngo_db`
-
-Execute:
-
-```sql
-ngo-service/db/init.sql
-```
-
-### Banco `donation_db`
-
-Execute:
-
-```sql
-donation-service/db/init.sql
-```
-
----
-
-## AWS DynamoDB
-
-Crie a tabela:
-
-| Configuração | Valor |
-|---|---|
-| Nome da Tabela | `SolidaryTechVolunteers` |
-| Partition Key | `volunteer_id` |
-| Tipo | `String` |
-
----
-
-## AWS SQS
-
-Crie uma fila do tipo **Standard Queue**.
-
-Exemplo:
-
-```text
-https://sqs.us-east-1.amazonaws.com/1234567890/solidary-donations
-```
-
-Guarde a URL da fila para utilizar nas variáveis de ambiente.
-
----
-
-# ⚙️ Passo 2 — Variáveis de Ambiente
-
-Crie um arquivo `.env` dentro de cada microsserviço.
-
----
-
-## 📄 ngo-service/.env
-
-```env
-PORT=8081
-DATABASE_URL="postgres://SEU_USUARIO:SUA_SENHA@localhost:5432/ngo_db"
-```
-
----
-
-## 📄 donation-service/.env
-
-```env
-PORT=8082
-DATABASE_URL="postgres://SEU_USUARIO:SUA_SENHA@localhost:5432/donation_db"
-
-AWS_REGION="us-east-1"
-AWS_SQS_URL="SUA_URL_DA_FILA_SQS"
-```
-
----
-
-## 📄 volunteer-service/.env
-
-```env
-PORT=8083
-
-AWS_REGION="us-east-1"
-AWS_DYNAMODB_TABLE="SolidaryTechVolunteers"
-```
-
----
-
-# ▶️ Passo 3 — Inicializando os Serviços
-
-Abra **3 terminais separados**.
-
----
-
-## 🟣 Terminal 1 — NGO Service
-
-```bash
-cd ngo-service
-
-pip install -r requirements.txt
-
-gunicorn --bind 0.0.0.0:8081 app:app
-```
-
----
-
-## 🟠 Terminal 2 — Donation Service
-
-```bash
-cd donation-service
-
-go mod tidy
-
-go run .
-```
-
----
-
-## 🔵 Terminal 3 — Volunteer Service
-
-```bash
-cd volunteer-service
-
-pip install -r requirements.txt
-
-gunicorn --bind 0.0.0.0:8083 app:app
-```
-
----
-
-# 🌐 Portas Locais
-
-| Serviço | URL |
-|---|---|
-| NGO Service | http://localhost:8081 |
-| Donation Service | http://localhost:8082 |
-| Volunteer Service | http://localhost:8083 |
-
----
-
-# 🎯 Objetivos do Hackathon
-
-O código fornecido representa apenas a base do software.
-
-O verdadeiro desafio está na engenharia, operação e resiliência da plataforma.
-
----
-
-# 📦 Conteinerização
-
-- Criar Dockerfiles
-- Otimizar imagens
-- Implementar estratégias multi-stage build
-- Reduzir vulnerabilidades
-
----
-
-# ☁️ Infraestrutura como Código (Terraform)
-
-Provisionar:
-
-- Amazon EKS
-- Amazon RDS
-- Amazon ElastiCache
-- Amazon SQS
-- Amazon DynamoDB
-- VPC, Subnets e Security Groups
-
-## 💰 FinOps
-
-Implementar:
-
-- Tags estruturadas
-- Controle de custos
-- Rightsizing
-- Budgets e alertas financeiros
-
----
-
-# 🔄 CI/CD & GitOps
-
-Automatizar:
-
-- Testes
-- Security Scans
-- Build de imagens
-- Deploy em Kubernetes
-
-Ferramentas sugeridas:
-
-- GitHub Actions
-- ArgoCD
-- FluxCD
-
----
-
-# 📊 Observabilidade
-
-Instrumentar os serviços utilizando:
-
-- OpenTelemetry
-- Distributed Tracing
-- Métricas
-- Logs estruturados
-
-Ferramentas sugeridas:
-
-- Grafana
-- Prometheus
-- Datadog
-- New Relic
-
----
-
-# 🛡️ SRE & Resiliência
-
-Definir:
-
-- SLIs
-- SLOs
-- Error Budgets
-- Estratégias de Disaster Recovery
-- Alertas inteligentes
-- Health Checks
-- Auto Healing
-
-## 🔥 Foco Principal
-
-O `donation-service` deve ser tratado como componente crítico da plataforma.
-
----
-
-# 📚 Tecnologias Envolvidas
-
-- Python
-- Flask
-- Go
-- PostgreSQL
-- DynamoDB
-- AWS SQS
-- Docker
-- Kubernetes
-- Terraform
-- GitOps
-- OpenTelemetry
-
----
-
-# 🤝 Contribuição
-
-Este projeto foi criado exclusivamente para fins educacionais e execução do Hackathon Fase 5.
-
-Sinta-se livre para evoluir a arquitetura, melhorar a observabilidade e implementar boas práticas de engenharia de plataforma.
-
----
-
-# 🏁 Boa sorte!
-
-Bom Hackathon 🚀
-
-Faça a diferença com a **SolidaryTech** 💙
+HACKATHON
+
+Hackathon é o projeto que englobará os conhecimentos obtidos em todas
+as disciplinas de todas as fases. Esta é uma atividade que, em princípio, deve
+ser desenvolvida em grupo. Importante atentar-se ao prazo de entrega, pois
+trata-se de uma atividade obrigatória, uma vez que vale 90% da nota de todas
+as disciplinas da fase 5.
+
+Sua equipe deve construir, orquestrar, monitorar, otimizar financeiramente
+e criar a estratégia de resiliência para o novo ecossistema de microsserviços
+da SolidaryTech.
+
+Os novos microsserviços (código-fonte será fornecido nesse repositório:
+https://github.com/dougls/hackathon-DCLT) são:
+
+1. ngo-service: cadastro e gestão de ONGs parceiras.
+2. donation-service: processamento das doações (Caminho Crítico /
+Hot Path).
+3. volunteer-service: match entre voluntários e campanhas.
+
+PROPOSTA
+
+A SolidaryTech é uma iniciativa sem fins lucrativos que conecta ONGs a
+doadores e voluntários em todo o Brasil. Recentemente, a plataforma ganhou
+destaque em rede nacional, o que gerou picos de acesso imprevisíveis.
+
+A diretoria da SolidaryTech percebeu que, além de ter um deploy
+automatizado, a plataforma precisa de garantias empresariais rígidas:
+
+• Se a nuvem cair (Disaster Recovery), as doações não podem parar.
+• Os custos com infraestrutura (FinOps) estão fora de controle e
+precisam ser tagueados e justificados.
+• O tempo de resposta a incidentes precisa ser preditivo (AIOps), não
+apenas reativo.
+• Precisamos de acordos de nível de serviço (SLO/SLA) claros com as
+ONGs parceiras.
+
+Requisitos técnicos
+
+Sua entrega será avaliada em 5 frentes de requisitos.
+
+0. A Fundação DevOps (Fases 1 a 4) - Requisito Obrigatório
+Antes de aplicar as práticas da Fase 5, seu projeto deve comprovar a
+utilização de todas as disciplinas anteriores:
+
+• Docker e Kubernetes: criação de Dockerfiles otimizados para os 3
+novos serviços e implantação no Kubernetes (EKS, AKS ou GKE).
+• Infraestrutura como Código (IaC): provisionamento de todo o
+ambiente (Cluster, Bancos de Dados, Mensageria, Rede) via
+Terraform.
+• CI/CD e DevSecOps: pipelines automatizados (ex: GitHub Actions)
+contemplando testes, scans de segurança (SAST/SCA com ferramentas como Trivy/Sonar) e construção da imagem.
+• GitOps: entrega contínua configurada através de ferramentas como
+ArgoCD ou FluxCD.Hackathon
+• Observabilidade e APM: stack completa rodando (Prometheus,
+Grafana, Loki e/ou OpenTelemetry) e instrumentação dos códigos no
+APM (Datadog ou New Relic) com Distributed Tracing.
+
+1. SRE: Confiabilidade e Golden Metrics
+
+A engenharia de confiabilidade deve ser a prioridade.
+
+• Definição de SLOs e SLIs: para o donation-service, defina e
+documente, no mínimo, dois SLIs (Service Level Indicators) baseados
+nas Golden Metrics (ex: Latência e Taxa de Erros). Estabeleça o SLO
+(Service Level Objective) para cada um (ex: 99.9% de sucesso).
+• Dashboard SRE: crie um painel específico no Grafana ou na
+ferramenta de APM focado exclusivamente nos SLOs e no consumo
+do Error Budget da plataforma.
+• MTTR: evidencie no relatório como a stack de observabilidade e as
+automações de resposta a incidentes ajudam a reduzir ativamente o
+MTTR (Mean Time To Recovery).
+
+2. FinOps: Otimização Financeira e Tagueamento
+
+Como o orçamento da ONG é limitado, cada centavo conta.
+
+• Estratégia de Tagging (IaC): implemente uma política de tags
+rigorosa diretamente no seu código Terraform. Todos os recursos de
+nuvem devem conter tags obrigatórias como Project=SolidaryTech,
+Environment=Production e CostCenter=NGO-Core.
+• Rightsizing: analise as métricas de CPU/Memória do Kubernetes e
+ajuste os requests e limits dos Pods nos manifestos YAML (via GitOps)
+para evitar desperdício de recursos.
+• Relatório de Forecast: crie uma projeção (Forecast) de custos
+mensais da arquitetura. Indique pelo menos uma recomendação
+prática de otimização nativa de nuvem.Hackathon
+
+3. ITSM e AIOps: Gestão Preditiva
+
+Incidentes devem ser previstos antes de afetarem o doador.
+
+• Configuração de AIOps: ative as funcionalidades de Inteligência
+Artificial da sua ferramenta de APM (ex: Watchdog no Datadog ou
+Applied Intelligence no New Relic) para detectar anomalias
+comportamentais automáticas.
+• Gestão de Incidentes (ITSM): desenhe o fluxo de vida de um
+incidente da SolidaryTech (da detecção via AIOps/Alerta até o Post-
+Mortem e comunicação aos stakeholders).
+
+4. Multicloud, Segurança e Disaster Recovery (DR)
+
+Se o cluster principal cair, a SolidaryTech precisa sobreviver.
+
+• Plano de Continuidade de Negócios (PCN): escreva um documento
+executivo de PCN. Defina os valores críticos de RTO (Recovery Time
+Objective) e RPO (Recovery Point Objective) para os dados das
+doações.
+• Estratégia de DR Prática: Implemente e evidencie uma estratégia de
+backup/DR.
+    o Opção A (Multicloud/Cross-Region Backup): configure o Velero no
+Kubernetes para fazer backup do estado do cluster (manifestos e
+volumes) para um bucket externo.
+    o Opção B (Infraestrutura Ativo-Passivo): utilize seu Terraform para
+modularizar a infraestrutura e ser capaz de levantar um ambiente
+"espelho" (Warm Standby) em outra região com 1 comando.Hackathon
+
+ENTREGÁVEIS DA FASE 5
+
+REGRA DE AVALIAÇÃO: É obrigatório evidenciar o funcionamento de
+todas as métricas, configurações e requisitos solicitados abaixo. Qualquer
+requisito que não for claramente demonstrado no vídeo ou documentado no
+relatório sofrerá dedução direta de pontos. Não basta configurar; é preciso
+mostrar operando na prática.
+
+Código Fonte no Repositório:
+
+•Código IaC completo (Terraform) com tags FinOps.
+•Manifestos YAML configurados com limits/requests (Rightsizing).
+•Arquivos de pipeline (GitHub Actions/GitLab CI) contemplando DevSecOps.
+
+Vídeo de Demonstração (até 20 min):
+• O Pitch Executivo (15 a 20 min): apresente a arquitetura, o PCN e
+as estratégias financeiras como se estivesse vendendo a viabilidade
+do projeto para a diretoria da ONG.
+• A Demo Tech (Fundação + Hackathon):
+    o Mostre os pipelines CI/CD rodando e o deploy no cluster via
+ArgoCD.
+    o Exiba o Terraform rodando (ou evidencie a criação de recursos
+baseada em tags).
+    o Mostre a rastreabilidade no APM (Traces) e os alertas
+configurados.
+    o Mostre o Dashboard SRE com as Golden Metrics e os SLOs
+calculados.
+    o Demonstre o sistema de Backup/DR em ação (ex: mostrando o
+Velero ou os módulos do Terraform prontos para a região
+secundária).
+
+Relatório de Entrega (.PDF):
+
+• Nomes, RMs e usernames.
+• Links do repositório de código e do vídeo.
+• Evidências Visuais (Obrigatório):
+    o Seção SRE: definição formal de SLI, SLO e SLA do serviço de
+doações.
+    o Seção FinOps: análise de custos mensais (Forecast) e evidências
+das tags aplicadas.
+    o Seção Segurança e DR: documento de PCN (com RPO e RTO) e
+explicação da estratégia de Disaster Recovery.
+o Seção ITSM/AIOps: desenho do ciclo de vida de incidentes.

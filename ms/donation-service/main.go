@@ -19,6 +19,7 @@ import (
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/joho/godotenv"
 	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/trace"
 )
@@ -184,12 +185,16 @@ func (a *App) DonationHandler(w http.ResponseWriter, r *http.Request) {
 		}
 
 		d.Status = "APPROVED" // Simulação de gateway de pagamento
-		err := a.DB.QueryRow(
+		dbCtx, dbSpan := startDBSpan(r.Context(), "insert", "INSERT INTO donations (ngo_id, amount, donor_name, status) VALUES ($1, $2, $3, $4) RETURNING id, created_at")
+		defer dbSpan.End()
+		err := a.DB.QueryRowContext(dbCtx,
 			"INSERT INTO donations (ngo_id, amount, donor_name, status) VALUES ($1, $2, $3, $4) RETURNING id, created_at",
 			d.NgoID, d.Amount, d.DonorName, d.Status,
 		).Scan(&d.ID, &d.CreatedAt)
 
 		if err != nil {
+			dbSpan.RecordError(err)
+			dbSpan.SetStatus(codes.Error, err.Error())
 			l.Error("erro ao salvar doação", "error", err)
 			http.Error(w, `{"error":"Erro interno"}`, http.StatusInternalServerError)
 			return
@@ -204,7 +209,9 @@ func (a *App) DonationHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if r.Method == http.MethodGet {
-		rows, err := a.DB.Query("SELECT id, ngo_id, amount, donor_name, status, created_at FROM donations ORDER BY id DESC")
+		dbCtx, dbSpan := startDBSpan(r.Context(), "select", "SELECT id, ngo_id, amount, donor_name, status, created_at FROM donations ORDER BY id DESC")
+		defer dbSpan.End()
+		rows, err := a.DB.QueryContext(dbCtx, "SELECT id, ngo_id, amount, donor_name, status, created_at FROM donations ORDER BY id DESC")
 		if err != nil {
 			l.Error("erro ao consultar doações", "error", err)
 			http.Error(w, `{"error":"Erro interno"}`, http.StatusInternalServerError)
@@ -223,6 +230,8 @@ func (a *App) DonationHandler(w http.ResponseWriter, r *http.Request) {
 			donations = append(donations, d)
 		}
 		if err := rows.Err(); err != nil {
+			dbSpan.RecordError(err)
+			dbSpan.SetStatus(codes.Error, err.Error())
 			l.Error("erro ao listar doações", "error", err)
 			http.Error(w, `{"error":"Erro interno"}`, http.StatusInternalServerError)
 			return
@@ -260,4 +269,17 @@ func (a *App) sendNotificationEvent(ctx context.Context, d Donation) {
 		span.SetStatus(codes.Error, err.Error())
 		loggerFrom(ctx).Error("falha ao despachar evento SQS", "error", err)
 	}
+}
+
+func startDBSpan(ctx context.Context, operation, statement string) (context.Context, trace.Span) {
+	tracer := otel.Tracer("donation-service")
+	ctx, span := tracer.Start(ctx, "db "+operation,
+		trace.WithSpanKind(trace.SpanKindClient),
+		trace.WithAttributes(
+			attribute.String("db.system", "postgresql"),
+			attribute.String("db.operation", operation),
+			attribute.String("statement", statement),
+		),
+	)
+	return ctx, span
 }

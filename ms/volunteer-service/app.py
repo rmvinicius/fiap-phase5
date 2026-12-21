@@ -11,6 +11,7 @@ from dotenv import load_dotenv
 from flask import Flask, g, jsonify, request
 from opentelemetry import trace
 from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
+from opentelemetry.instrumentation.botocore import BotocoreInstrumentor
 from opentelemetry.instrumentation.flask import FlaskInstrumentor
 from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider
@@ -77,6 +78,7 @@ def setup_tracing():
     if not isinstance(current_provider, TracerProvider):
         trace.set_tracer_provider(provider)
     FlaskInstrumentor().instrument_app(app, tracer_provider=provider)
+    BotocoreInstrumentor().instrument(tracer_provider=provider)
     return provider
 
 

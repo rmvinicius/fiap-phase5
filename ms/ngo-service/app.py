@@ -13,6 +13,7 @@ from opentelemetry.instrumentation.flask import FlaskInstrumentor
 from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
+from opentelemetry.trace import SpanKind
 from psycopg2.extras import RealDictCursor
 from psycopg2.pool import SimpleConnectionPool
 
@@ -80,6 +81,9 @@ def setup_tracing():
     return provider
 
 
+tracer = trace.get_tracer("ngo-service")
+
+
 setup_tracing()
 
 
@@ -133,14 +137,21 @@ def create_ngo():
 
     conn = pool.getconn()
     try:
-        with conn.cursor(cursor_factory=RealDictCursor) as cur:
-            cur.execute(
-                "INSERT INTO ngos (name, email, cause, city) VALUES (%s, %s, %s, %s) RETURNING *",
-                (data['name'], data['email'], data['cause'], data['city'])
-            )
-            new_ngo = cur.fetchone()
-            conn.commit()
-            return jsonify(new_ngo), 201
+        with tracer.start_as_current_span(
+            "db insert", kind=SpanKind.CLIENT,
+            attributes={
+                "db.system": "postgresql",
+                "db.operation": "insert",
+                "statement": "INSERT INTO ngos (name, email, cause, city) VALUES (%s, %s, %s, %s) RETURNING *",
+            },
+        ), conn.cursor(cursor_factory=RealDictCursor) as cur:
+                cur.execute(
+                    "INSERT INTO ngos (name, email, cause, city) VALUES (%s, %s, %s, %s) RETURNING *",
+                    (data['name'], data['email'], data['cause'], data['city'])
+                )
+                new_ngo = cur.fetchone()
+                conn.commit()
+                return jsonify(new_ngo), 201
     except psycopg2.IntegrityError:
         conn.rollback()
         return jsonify({"error": "E-mail já cadastrado"}), 409
@@ -156,7 +167,12 @@ def create_ngo():
 def get_ngos():
     conn = pool.getconn()
     try:
-        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+        with tracer.start_as_current_span("db select", kind=SpanKind.CLIENT,
+            attributes={
+                "db.system": "postgresql",
+                "db.operation": "select",
+                "statement": "SELECT * FROM ngos ORDER BY id DESC",
+            }), conn.cursor(cursor_factory=RealDictCursor) as cur:
             cur.execute("SELECT * FROM ngos ORDER BY id DESC")
             return jsonify(cur.fetchall()), 200
     except psycopg2.Error as e:
