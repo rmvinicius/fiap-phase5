@@ -10,7 +10,7 @@ resources:
     cpu: "100m"
     memory: "256Mi"
 image:
-  repository: $ECR
+  repository: 668297135165.dkr.ecr.us-east-1.amazonaws.com
   name: ngo-service
   tag: "v1.0.0-25-DEV"
   pullPolicy: IfNotPresent

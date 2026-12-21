@@ -7,6 +7,7 @@ on:
       - "ms/ngo-service/**"
       - "ms/donation-service/**"
       - "ms/volunteer-service/**"
+      - "ms/github-webhook/**"
       - ".github/workflows/microservice.yml"
       - ".github/workflows/template-python.yml"
       - ".github/workflows/template-go.yml"
@@ -16,6 +17,7 @@ on:
       - "ms/ngo-service/**"
       - "ms/donation-service/**"
       - "ms/volunteer-service/**"
+      - "ms/github-webhook/**"
       - ".github/workflows/template-python.yml"
       - ".github/workflows/template-go.yml"
   workflow_dispatch:
@@ -25,7 +27,7 @@ on:
         required: true
         type: choice
         default: all
-        options: [all, ngo-service, donation-service, volunteer-service]
+        options: [all, ngo-service, donation-service, volunteer-service, github-webhook]
       environment:
         description: "Ambiente de destino"
         required: true
@@ -52,6 +54,7 @@ jobs:
       ngo: ${{ steps.filter.outputs.ngo }}
       donation: ${{ steps.filter.outputs.donation }}
       volunteer: ${{ steps.filter.outputs.volunteer }}
+      github-webhook: ${{ steps.filter.outputs.github-webhook }}
       environment: ${{ steps.resolve.outputs.ENV }}
     steps:
       - name: 📥 Checkout
@@ -83,6 +86,8 @@ jobs:
               - 'ms/donation-service/**'
             volunteer:
               - 'ms/volunteer-service/**'
+            github-webhook:
+              - 'ms/github-webhook/**'
 
   # ===========================================================================
   # Python
@@ -118,6 +123,23 @@ jobs:
       environment: ${{ needs.changes.outputs.environment }}
       language: python
     secrets: inherit
+
+  githhub-webhook:
+    name: "📦 github-webhook"
+    needs: changes
+    if: |
+      needs.changes.outputs.github-webhook == 'true'
+      || (github.event_name == 'workflow_dispatch' && (inputs.service == 'all' || inputs.service == 'github-webhook'))
+    permissions:
+      contents: write
+    uses: ./.github/workflows/template-ms.yml
+    with:
+      service-name: github-webhook
+      working-dir: ms/github-webhook
+      environment: ${{ needs.changes.outputs.environment }}
+      language: python
+    secrets: inherit
+
 
   # ===========================================================================
   # Go
